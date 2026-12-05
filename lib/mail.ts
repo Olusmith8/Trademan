@@ -31,7 +31,9 @@ export async function sendEmail(msg: Email): Promise<boolean> {
         signal: AbortSignal.timeout(10_000),
       });
       if (res.ok) return true;
-      console.error(`[mail] Postmark refused "${msg.subject}" (HTTP ${res.status})`);
+      // Postmark's own reason (e.g. 412: account pending approval; 400: sender not confirmed). Addresses are masked.
+      const why = await res.json().then((b: { ErrorCode?: number; Message?: string }) => `code ${b.ErrorCode}: ${(b.Message ?? "").replace(/[^\s@'"<>]+@[^\s@'"<>]+/g, "[address]")}`).catch(() => "no details");
+      console.error(`[mail] Postmark refused "${msg.subject}" (HTTP ${res.status}, ${why})`);
     } catch (e) {
       console.error(`[mail] Could not reach Postmark for "${msg.subject}": ${(e as Error).message}`);
     }

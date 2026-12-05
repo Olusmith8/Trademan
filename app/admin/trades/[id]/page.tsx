@@ -43,7 +43,7 @@ export default async function AdminTrade({ params }: { params: Promise<{ id: str
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
               <h1 className="h1 flex items-center gap-2">{t.businessName} <StatusBadge status={u.status} /></h1>
-              <p className="muted mt-1">{u.name} · {u.email} · 📞 {u.phone ?? "—"} · joined {date(u.createdAt)}</p>
+              <p className="muted mt-1"><span className="font-mono">{t.memberId}</span> · {u.name} · {u.email} · 📞 {u.phone ?? "—"} · joined {date(u.createdAt)}</p>
               <p className="mt-2 text-sm text-slate-700">{t.trades.map(categoryName).join(", ")} · {t.postcode} within {t.radiusMiles} mi · {t.yearsExperience} yrs experience{t.dayRate ? ` · ${gbp(t.dayRate)}/day` : ""}</p>
               <div className="mt-2"><VerifiedBadges b={b} /></div>
               <Link href={`/trades/${u.id}`} className="link mt-2 inline-block text-sm">View public profile ↗</Link>

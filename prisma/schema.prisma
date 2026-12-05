@@ -105,6 +105,8 @@ model User {
 
 model TradeProfile {
   userId          String   @id
+  /// Permanent public member number, "TMC-100001" upwards, assigned by the database at sign-up (trade_member_seq).
+  memberId        String   @unique @default(dbgenerated("('TMC-'::text || (nextval('trade_member_seq'::regclass))::text)"))
   user            User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   businessName    String
   trades          String[]

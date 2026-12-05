@@ -52,6 +52,26 @@ export function sendPasswordChangedAlert(to: To, info: { via: "profile" | "reset
   });
 }
 
+/** Tells someone their account was suspended or reinstated by our team. The admin's internal reason isn't included. */
+export async function sendAccountStatusNotice(to: To, change: { status: "suspended" | "active"; role: string }) {
+  const trade = change.role === "trade";
+  const text = (change.status === "suspended" ? [
+    `Hi ${to.name},`, "",
+    "Your TrademanConnect account has been suspended by our team, and you've been signed out.", "",
+    trade ? "While it's suspended you can't sign in, your profile doesn't appear in search, and you won't receive new leads." : "While it's suspended you can't sign in, and your jobs aren't shown to tradespeople.", "",
+    "If you think this is a mistake, or you'd like to know more, reply to support@trademanconnect.com and we'll look into it.", "",
+    "TrademanConnect",
+  ] : [
+    `Hi ${to.name},`, "",
+    "Good news: your TrademanConnect account has been reinstated. You can sign in again as normal.", "",
+    trade ? "Your profile is back in search and you'll receive leads again." : "Your open jobs are visible to tradespeople again.", "",
+    "TrademanConnect",
+  ]).join("\n");
+  const subject = change.status === "suspended" ? "Your TrademanConnect account has been suspended" : "Your TrademanConnect account has been reinstated";
+  try { return await sendEmail({ to: to.email, subject, text }); }
+  catch (e) { console.error(`[mail] "${subject}" not sent: ${(e as Error).message}`); return false; }
+}
+
 export type TwoFactorEvent =
   | { kind: "enabled" }
   | { kind: "codes_regenerated" }

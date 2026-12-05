@@ -33,7 +33,7 @@ export default async function Lead({ params, searchParams }: { params: Promise<{
   const mine = job.quotes[0];
   const unlocked = myUnlock?.status === "paid";
   const involved = unlocked || myUnlock?.status === "refunded" || !!mine;
-  if (!involved && !homeowner.emailVerifiedAt) notFound(); // jobs from unconfirmed sign-ups aren't shown to trades
+  if (!involved && (!homeowner.emailVerifiedAt || homeowner.status !== "active")) notFound(); // jobs from unconfirmed or suspended homeowners aren't shown to trades
   const open = ["open", "shortlisting"].includes(job.status);
   // Fully-unlocked jobs vanish for everyone who didn't unlock them.
   const skillMatch = !!job.skill && t.skills.includes(job.skill);

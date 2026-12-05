@@ -29,7 +29,7 @@ export default async function TradeProfilePage({ params }: { params: Promise<{ i
           <div className="flex-1">
             <h1 className="h1">{profile.businessName}</h1>
             <p className="muted">{user.name} · {profile.trades.map(categoryName).join(" · ")} · Covers {profile.radiusMiles} miles around {profile.postcode.split(" ")[0]}</p>
-            <div className="mt-2"><VerifiedBadges b={b} /></div>
+            <div className="mt-2 flex flex-wrap items-center gap-2"><VerifiedBadges b={b} /><span className="text-xs text-slate-500">Member ID <span className="font-mono">{profile.memberId}</span></span></div>
           </div>
           <Link href={`/post-job?category=${profile.trades[0]}`} className="btn-primary">Request a quote</Link>
         </div>

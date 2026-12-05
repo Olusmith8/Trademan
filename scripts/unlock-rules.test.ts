@@ -165,6 +165,48 @@ async function main() {
   ok((await prisma.session.count({ where: { userId: trades[4].id } })) === 0, "suspending a user signs them out everywhere");
   await d.adminSetUserStatus(admin.id, trades[4].id, "active", "test [test]");
 
+  // 8b. suspension: homeowners and trades, both directions
+  await throws(d.adminSetUserStatus(admin.id, trades[4].id, "active", "again [test]"), /already active/, "reinstating an active account is refused");
+  await throws(d.adminSetUserStatus(admin.id, admin.id, "suspended", "no [test]"), /Admins can't be suspended/, "admins can't be suspended");
+  await throws(d.adminSetUserStatus(admin.id, trades[4].id, "suspended", "  "), /reason/i, "a reason is required");
+  const sh = await d.registerUser({ role: "homeowner", name: "Suspend Home", email: `${tag}-sh@test.local`, password: PW, postcode: "M1 1AA" });
+  await ev.confirmEmailToken((await ev.sendVerificationEmail(sh.id)).token);
+  const sj = await d.createJob(sh.id, { ...job, title: "Hang a door [test]" });
+  ok((await leadsForTrade(trades[3].id)).some((l) => l.job.id === sj.id), "a homeowner's job is a lead before suspension");
+  const notifyWho = await d.adminSetUserStatus(admin.id, sh.id, "suspended", "fraud check [test]");
+  ok(notifyWho.email === `${tag}-sh@test.local` && notifyWho.status === "suspended" && notifyWho.role === "homeowner", "suspension returns who to notify");
+  ok(!(await leadsForTrade(trades[3].id)).some((l) => l.job.id === sj.id), "a suspended homeowner's jobs leave every trade's lead feed");
+  await throws(d.startUnlock(trades[3].id, sj.id, "x"), /no longer available/, "a suspended homeowner's job can't be unlocked");
+  ok(((await d.authenticate(`${tag}-sh@test.local`, PW)) as { error?: string }).error === "inactive", "a suspended homeowner can't sign in");
+  await d.adminSetUserStatus(admin.id, sh.id, "active", "cleared [test]");
+  ok((await leadsForTrade(trades[3].id)).some((l) => l.job.id === sj.id), "reinstating brings the jobs back");
+  const tradeIds: string[] = trades.map((t: { id: string }) => t.id);
+  await d.adminSetUserStatus(admin.id, trades[3].id, "suspended", "complaints [test]");
+  ok(!(await searchTrades({ category: "plumber" })).some((t) => t.profile.user.id === tradeIds[3]), "a suspended trade leaves search");
+  ok((await prisma.auditEvent.count({ where: { target: trades[3].id, action: "user.suspended" } })) === 1, "suspension is in the audit log");
+  await d.adminSetUserStatus(admin.id, trades[3].id, "active", "resolved [test]");
+  const sent = ((globalThis as { __testOutbox?: { to: string; subject: string; text: string }[] }).__testOutbox ??= []);
+  const { sendAccountStatusNotice } = await import("../lib/security-alerts");
+  await sendAccountStatusNotice({ email: `${tag}-sh@test.local`, name: "Suspend Home" }, { status: "suspended", role: "homeowner" });
+  const notice = sent.at(-1);
+  ok(notice?.subject.includes("suspended") && !notice.text.includes("fraud check"), "the suspension email doesn't reveal the internal reason");
+
+  // 8c. Member IDs
+  const ids = await prisma.tradeProfile.findMany({ where: { userId: { in: trades.map((t) => t.id) } }, select: { userId: true, memberId: true } });
+  ok(ids.length === 6 && ids.every((x) => /^TMC-\d{6,}$/.test(x.memberId)), "every new trade gets a TMC- Member ID");
+  ok(new Set(ids.map((x) => x.memberId)).size === 6, "Member IDs are unique");
+  const num = (id: string) => Number(id.slice(4));
+  const ordered = trades.map((t: { id: string }) => num(ids.find((x) => x.userId === t.id)!.memberId));
+  ok(ordered.every((n, i) => i === 0 || n > ordered[i - 1]), "Member IDs go up in sign-up order");
+  const byMember = await prisma.user.findMany({ where: { role: "trade", trade: { memberId: { contains: ids[0].memberId.toLowerCase(), mode: "insensitive" } } }, select: { id: true } });
+  ok(byMember.length === 1 && byMember[0].id === ids[0].userId, "admin search finds a trade by Member ID");
+  ok(!(await prisma.tradeProfile.findMany({ where: { userId: home.id } })).length, "homeowners don't get a Member ID");
+  const memberToFind = ids.find((x) => x.userId === tradeIds[1])!.memberId;
+  for (const q of [memberToFind, memberToFind.toLowerCase(), memberToFind.replace("-", ""), memberToFind.slice(4)]) {
+    const hits = await searchTrades({ q });
+    ok(hits.length === 1 && hits[0].profile.user.id === tradeIds[1], `public search finds a trade by Member ID typed as "${q}"`);
+  }
+
   // 9. data protection (UK GDPR)
   const exp = await d.exportUserData(home.id);
   const json = JSON.stringify(exp);

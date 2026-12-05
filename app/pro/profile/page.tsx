@@ -38,7 +38,10 @@ export default async function ProProfile() {
   const back = "/pro/profile";
   return (
     <div className="space-y-8">
-      <h1 className="h1">Profile & verification</h1>
+      <div>
+        <h1 className="h1">Profile & verification</h1>
+        <p className="muted mt-1">Your Member ID is <strong className="font-mono text-slate-700">{t.memberId}</strong>. Quote it whenever you contact us; homeowners see it on your public profile.</p>
+      </div>
       <section className="card p-6">
         <h2 className="h2">Verification</h2>
         <p className="muted">Our team checks each document. Expired items automatically remove the badge — we&apos;ll remind you 30 days before.</p>

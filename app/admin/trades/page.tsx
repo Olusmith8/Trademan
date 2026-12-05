@@ -17,7 +17,7 @@ export default async function AdminTrades({ searchParams }: { searchParams: Prom
   if (sp.trade) where.trade = { trades: { has: sp.trade } };
   if (sp.q) where.OR = [
     { name: { contains: sp.q, mode: "insensitive" } }, { email: { contains: sp.q, mode: "insensitive" } },
-    { phone: { contains: sp.q } }, { trade: { businessName: { contains: sp.q, mode: "insensitive" } } }, { trade: { postcode: { contains: sp.q, mode: "insensitive" } } },
+    { phone: { contains: sp.q } }, { trade: { memberId: { contains: sp.q.trim().replace(/^(?:tmc)?[\s-]?(?=\d{6,}$)/i, ""), mode: "insensitive" } } }, { trade: { businessName: { contains: sp.q, mode: "insensitive" } } }, { trade: { postcode: { contains: sp.q, mode: "insensitive" } } },
   ];
   const [users, counts, unlockAgg, hireAgg] = await Promise.all([
     prisma.user.findMany({
@@ -52,7 +52,7 @@ export default async function AdminTrades({ searchParams }: { searchParams: Prom
       <h1 className="h1">People</h1>
       <PeopleTabs active="trades" counts={counts} />
       <form className="card mt-4 flex flex-wrap gap-2 p-3">
-        <input name="q" defaultValue={sp.q} placeholder="Business, name, email or postcode" className="input max-w-xs" />
+        <input name="q" defaultValue={sp.q} placeholder="Member ID, business, name, email or postcode" className="input max-w-xs" />
         <select name="trade" defaultValue={sp.trade ?? ""} className="input w-auto"><option value="">All trades</option>{CATEGORIES.map((c) => <option key={c.slug} value={c.slug}>{c.name}</option>)}</select>
         <select name="verification" defaultValue={sp.verification ?? ""} className="input w-auto">
           <option value="">Any verification</option><option value="verified">Verified</option><option value="unverified">Not verified</option>
@@ -63,10 +63,11 @@ export default async function AdminTrades({ searchParams }: { searchParams: Prom
       </form>
       <div className="card mt-4 overflow-x-auto">
         <table className="table">
-          <thead><tr><th>Business</th><th>Trades</th><th>Area</th><th>Verification</th><th>Unlocks</th><th>Quotes</th><th>Hires</th><th>Rating</th><th>Joined</th><th>Status</th></tr></thead>
+          <thead><tr><th>Member ID</th><th>Business</th><th>Trades</th><th>Area</th><th>Verification</th><th>Unlocks</th><th>Quotes</th><th>Hires</th><th>Rating</th><th>Joined</th><th>Status</th></tr></thead>
           <tbody>
             {rows.map(({ u, t, b, pending, r, un, hires }) => (
               <tr key={u.id}>
+                <td className="whitespace-nowrap font-mono text-xs">{t.memberId}</td>
                 <td><Link href={`/admin/trades/${u.id}`} className="link">{t.businessName}</Link><div className="muted text-xs">{u.name} · {u.email}</div></td>
                 <td className="text-xs">{t.trades.map(categoryName).join(", ")}</td>
                 <td className="whitespace-nowrap">{t.postcode} · {t.radiusMiles} mi</td>
@@ -82,7 +83,7 @@ export default async function AdminTrades({ searchParams }: { searchParams: Prom
                 <td><StatusBadge status={u.status} /></td>
               </tr>
             ))}
-            {rows.length === 0 && <tr><td colSpan={10} className="text-center text-slate-500">No trades match.</td></tr>}
+            {rows.length === 0 && <tr><td colSpan={11} className="text-center text-slate-500">No trades match.</td></tr>}
           </tbody>
         </table>
       </div>

@@ -26,7 +26,7 @@ export default async function ProDashboard() {
   const missing = t.verifications.filter((v) => v.status === "missing" || v.status === "rejected");
   return (
     <div className="space-y-6">
-      <div><h1 className="h1">{t.businessName}</h1><p className="muted">Welcome back, {user.name.split(" ")[0]}.</p></div>
+      <div><h1 className="h1">{t.businessName}</h1><p className="muted">Welcome back, {user.name.split(" ")[0]}. <span className="whitespace-nowrap">Member ID <strong className="font-mono text-slate-700">{t.memberId}</strong></span></p></div>
       {(!b.verified || missing.length > 0) && (
         <div className="rounded-xl bg-amber-50 p-4 text-sm text-amber-900 ring-1 ring-amber-200">
           <b>Get the Verified badge.</b> Verified trades are ranked higher and win more work. {b.insuranceExpired && "Your insurance has expired. "}

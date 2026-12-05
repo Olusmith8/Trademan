@@ -45,7 +45,10 @@ export async function searchTrades(opts: { category?: string; skill?: string; po
   const where: Prisma.TradeProfileWhereInput = { user: { status: "active", emailVerifiedAt: { not: null } } };
   if (opts.category) where.trades = { has: opts.category };
   if (opts.skill) where.skills = { has: opts.skill };
+  // A Member ID typed with or without the prefix ("TMC-100004", "tmc100004", "100004") finds that trade.
+  const member = opts.q && /^\s*(?:tmc)?[\s-]?(\d{6,})\s*$/i.exec(opts.q);
   if (opts.q) where.OR = [
+    ...(member ? [{ memberId: `TMC-${member[1]}` }] : [{ memberId: { contains: opts.q.trim(), mode: "insensitive" as const } }]),
     { businessName: { contains: opts.q, mode: "insensitive" } },
     { bio: { contains: opts.q, mode: "insensitive" } },
     { user: { name: { contains: opts.q, mode: "insensitive" } } },
@@ -78,7 +81,7 @@ export async function leadsForTrade(tradeId: string) {
   const profile = await prisma.tradeProfile.findUnique({ where: { userId: tradeId } });
   if (!profile) return [];
   const jobs = await prisma.job.findMany({
-    where: { status: { in: ["open", "shortlisting"] }, category: { in: profile.trades }, homeowner: { emailVerifiedAt: { not: null } } }, // unconfirmed sign-ups stay hidden
+    where: { status: { in: ["open", "shortlisting"] }, category: { in: profile.trades }, homeowner: { emailVerifiedAt: { not: null }, status: "active" } }, // unconfirmed and suspended homeowners' jobs stay hidden
     include: {
       quotes: { where: { status: { not: "withdrawn" } }, select: { id: true, tradeId: true, status: true } },
       unlocks: { where: { status: { in: ["pending", "paid", "refunded"] } }, select: { tradeId: true, status: true, createdAt: true } },
@@ -151,7 +154,7 @@ export async function photoVariantFor(viewer: { id: string; role: string } | nul
   if (!viewer) return null;
   const p = await prisma.jobPhoto.findUnique({
     where: { id: photoId },
-    select: { job: { select: { id: true, homeownerId: true, status: true, category: true, skill: true, skillOnlyUntil: true, homeowner: { select: { emailVerifiedAt: true } } } } },
+    select: { job: { select: { id: true, homeownerId: true, status: true, category: true, skill: true, skillOnlyUntil: true, homeowner: { select: { emailVerifiedAt: true, status: true } } } } },
   });
   if (!p) return null;
   const job = p.job;
@@ -167,7 +170,7 @@ export async function photoVariantFor(viewer: { id: string; role: string } | nul
   if (mine?.status === "paid") return want === "blurred" ? "blurred" : "original";
   if (mine?.status === "refunded" || quoted) return "blurred";
   const skillMatch = !!job.skill && t.skills.includes(job.skill);
-  const visibleLead = ["open", "shortlisting"].includes(job.status) && t.trades.includes(job.category) && !!job.homeowner.emailVerifiedAt
+  const visibleLead = ["open", "shortlisting"].includes(job.status) && t.trades.includes(job.category) && !!job.homeowner.emailVerifiedAt && job.homeowner.status === "active"
     && leadIsAvailable(consumed) && (skillMatch || !inSkillWindow(job));
   return visibleLead ? "blurred" : null;
 }

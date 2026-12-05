@@ -27,7 +27,7 @@ export default async function Search({ searchParams }: { searchParams: Promise<R
           ))}
         </select>
         <input name="postcode" defaultValue={sp.postcode} placeholder="Postcode" className="input" />
-        <input name="q" defaultValue={sp.q} placeholder="Keyword" className="input" />
+        <input name="q" defaultValue={sp.q} placeholder="Keyword or Member ID" aria-label="Keyword or Member ID (e.g. TMC-100004)" className="input" />
         <select name="sort" defaultValue={sp.sort ?? "best"} className="input">
           <option value="best">Best match</option><option value="distance">Nearest</option><option value="reviews">Most reviews</option>
         </select>

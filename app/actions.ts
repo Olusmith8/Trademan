@@ -8,7 +8,7 @@ import { endSession, homeFor, requireUser, revokeSessions, startSession, current
 import * as MFA from "@/lib/mfa";
 import * as EV from "@/lib/email-verification";
 import * as PR from "@/lib/password-reset";
-import { sendPasswordChangedAlert, sendTwoFactorAlert } from "@/lib/security-alerts";
+import { sendAccountStatusNotice, sendPasswordChangedAlert, sendTwoFactorAlert } from "@/lib/security-alerts";
 import { RateLimitError, hit, reset } from "@/lib/rate-limit";
 import { clientIp, deviceLabel, safeRedirectPath } from "@/lib/security";
 import * as D from "@/lib/domain";
@@ -386,7 +386,11 @@ export const sendMessage = async (f: FormData) => act(f, ["homeowner", "trade"],
 // ---------- admin ----------
 export const adminRemoveJob = async (f: FormData) => act(f, "admin", async (u) => { await D.adminRemoveJob(u.id, s(f, "jobId"), s(f, "reason")); return "Job removed and trades' unlock fees refunded."; });
 export const adminRestoreJob = async (f: FormData) => act(f, "admin", async (u) => { await D.adminRestoreJob(u.id, s(f, "jobId")); return "Job restored."; });
-export const adminSetUserStatus = async (f: FormData) => act(f, "admin", async (u) => { await D.adminSetUserStatus(u.id, s(f, "userId"), s(f, "status") as any, s(f, "reason")); return "User updated."; });
+export const adminSetUserStatus = async (f: FormData) => act(f, "admin", async (u) => {
+  const who = await D.adminSetUserStatus(u.id, s(f, "userId"), s(f, "status") as any, s(f, "reason"));
+  after(() => sendAccountStatusNotice(who, { status: who.status as "suspended" | "active", role: who.role }));
+  return who.status === "suspended" ? "Account suspended, signed out everywhere and emailed." : "Account reinstated and emailed.";
+});
 export const adminReviewVerification = async (f: FormData) => act(f, "admin", async (u) => { await D.adminReviewVerification(u.id, s(f, "tradeId"), s(f, "itemId"), s(f, "decision") as any, s(f, "note")); return "Verification updated."; });
 export const adminReviewMessage = async (f: FormData) => act(f, "admin", async (u) => { await D.adminReviewMessage(u.id, s(f, "messageId"), s(f, "action") as any); return "Message reviewed."; });
 export const adminResolveDispute = async (f: FormData) => act(f, "admin", async (u) => { await D.adminResolveDispute(u.id, s(f, "disputeId"), s(f, "resolution"), f.get("refund") === "on"); return "Dispute resolved."; });

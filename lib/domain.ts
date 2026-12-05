@@ -115,8 +115,8 @@ export async function startUnlock(tradeId: string, jobId: string, origin: string
     const t = (await tx.tradeProfile.findUnique({ where: { userId: tradeId }, include: { user: { select: { email: true, emailVerifiedAt: true } } } })) ?? fail("Complete your trade profile first");
     if (!t.user.emailVerifiedAt) fail("Confirm your email address before unlocking leads. Check your inbox for our link");
     if (!isOpen(job)) fail("This job is no longer available");
-    const owner = await tx.user.findUnique({ where: { id: job.homeownerId }, select: { emailVerifiedAt: true } });
-    if (!owner?.emailVerifiedAt) fail("This job is no longer available");
+    const owner = await tx.user.findUnique({ where: { id: job.homeownerId }, select: { emailVerifiedAt: true, status: true } });
+    if (!owner?.emailVerifiedAt || owner.status !== "active") fail("This job is no longer available"); // unconfirmed or suspended homeowner
     if (!t.trades.includes(job.category)) fail("This job isn't in one of your trades");
     if (job.skillOnlyUntil && job.skillOnlyUntil.getTime() > Date.now() && !(job.skill && t.skills.includes(job.skill)))
       fail("This job is with specialists in its type of work for now. It opens to every trade soon");
@@ -675,13 +675,16 @@ export async function adminSetUserStatus(adminId: string, userId: string, status
   if (!["active", "suspended"].includes(status)) fail("Invalid status");
   reason = text(reason, LIMITS.reason, "The reason");
   if (!reason) fail("Give a reason");
-  await inTx(async (tx) => {
+  return inTx(async (tx) => {
     const u = (await tx.user.findUnique({ where: { id: userId } })) ?? fail("User not found");
     if (u.role === "admin") fail("Admins can't be suspended here");
     if (u.status === "deleted") fail("This account has been deleted");
+    if (u.status === status) fail(status === "suspended" ? "This account is already suspended" : "This account is already active");
     await tx.user.update({ where: { id: userId }, data: { status } });
     if (status === "suspended") await tx.session.deleteMany({ where: { userId } }); // sign them out everywhere now
     await audit(tx, adminId, status === "suspended" ? "user.suspended" : "user.reactivated", userId, reason.trim());
+    // Who to tell (see sendAccountStatusNotice). The admin's reason is internal and isn't sent.
+    return { email: u.email, name: u.name, role: u.role, status };
   });
 }
 

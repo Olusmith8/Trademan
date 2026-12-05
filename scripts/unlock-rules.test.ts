@@ -515,7 +515,7 @@ async function main() {
   await throws(processDocuments([asPdf(certPdf)]), /only be used for insurance/, "PDFs are refused for photo ID and qualifications");
   await throws(processDocuments([asPdf(certPdf), asFile(idImg)], { allowPdf: true }), /either one PDF or up to 2 photos/, "a PDF can't be mixed with photos");
   await throws(processDocuments([asPdf(Buffer.from("%PDF-1.7\nthis is not really a pdf"))], { allowPdf: true }), /isn't a PDF we can read/, "a broken PDF is refused");
-  await throws(processDocuments([asPdf(Buffer.concat([certPdf, Buffer.alloc(11 * 1024 * 1024)]))], { allowPdf: true }), /too large/, "PDFs over 10 MB are refused");
+  await throws(processDocuments([asPdf(Buffer.concat([certPdf, Buffer.alloc(5 * 1024 * 1024)]))], { allowPdf: true }), /too large/, "PDFs over 4 MB are refused");
 
   await cleanup();
 async function cleanup() {

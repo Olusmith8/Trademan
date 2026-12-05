@@ -1,7 +1,7 @@
 import { prisma } from "@/lib/prisma";
 import { requireUser } from "@/lib/session";
 import { isExpired } from "@/lib/queries";
-import { CATEGORIES, DOCUMENT_RETENTION_DAYS, ID_TYPES, MAX_DOCUMENT_IMAGES, MAX_PDF_PAGES, SKILLS, SKILL_FIRST_HOURS, idTypeLabel } from "@/lib/catalog";
+import { CATEGORIES, DOCUMENT_RETENTION_DAYS, ID_TYPES, MAX_DOCUMENT_IMAGES, MAX_PDF_MB, MAX_PDF_PAGES, SKILLS, SKILL_FIRST_HOURS, idTypeLabel } from "@/lib/catalog";
 import { PhotoPicker } from "@/components/PhotoPicker";
 import { SubmitButton } from "@/components/SubmitButton";
 import { Back, Badge, date } from "@/components/ui";
@@ -70,7 +70,7 @@ export default async function ProProfile() {
                 <div className="sm:col-span-2">
                   <p className="label">{v.kind === "id" ? "Photo of your ID" : v.kind === "insurance" ? "Your certificate or policy schedule (photo or PDF)" : "Photo of the certificate (optional)"}</p>
                   <PhotoPicker name="documents" max={MAX_DOCUMENT_IMAGES} edge={2400} label={v.kind === "insurance" ? "Add image or PDF" : "Add image"} allowPdf={v.kind === "insurance"} />
-                  <p className="muted mt-2 text-xs">{HINTS[v.kind]} {v.kind === "insurance" ? <>Up to {MAX_DOCUMENT_IMAGES} photos (JPEG, PNG or WebP) or one PDF up to 10 MB (we keep its first {MAX_PDF_PAGES} pages).</> : <>Up to {MAX_DOCUMENT_IMAGES} images (JPEG, PNG or WebP).</>} Only our verification team sees them, and we delete them {DOCUMENT_RETENTION_DAYS} days after review.</p>
+                  <p className="muted mt-2 text-xs">{HINTS[v.kind]} {v.kind === "insurance" ? <>Up to {MAX_DOCUMENT_IMAGES} photos (JPEG, PNG or WebP) or one PDF up to {MAX_PDF_MB} MB (we keep its first {MAX_PDF_PAGES} pages).</> : <>Up to {MAX_DOCUMENT_IMAGES} images (JPEG, PNG or WebP).</>} Only our verification team sees them, and we delete them {DOCUMENT_RETENTION_DAYS} days after review.</p>
                 </div>
                 <div className="sm:col-span-2"><SubmitButton className="btn-brand btn-sm" pending="Uploading…">{v.status === "missing" ? "Submit for review" : "Resubmit for review"}</SubmitButton></div>
               </form>

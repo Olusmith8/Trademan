@@ -3,6 +3,7 @@ import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { createCanvas } from "@napi-rs/canvas";
 import { DomainError } from "./domain";
+import { MAX_PDF_MB } from "./catalog";
 
 /**
  * Turn a PDF into page images with Mozilla PDF.js. We never store or serve the PDF itself: only pictures of its pages,
@@ -11,7 +12,7 @@ import { DomainError } from "./domain";
  * system and web fonts and XFA forms, so it only reads the bytes it's given.
  */
 const root = path.join(process.cwd(), "node_modules/pdfjs-dist");
-export const MAX_PDF_BYTES = 10 * 1024 * 1024;
+export const MAX_PDF_BYTES = MAX_PDF_MB * 1024 * 1024;
 const RENDER_TIMEOUT_MS = 20_000;
 
 export const isPdf = (b: Buffer) => b.subarray(0, 1024).includes(Buffer.from("%PDF-"));

@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
+import { MAX_PDF_MB } from "@/lib/catalog";
 
 
 /** Shrink a photo in the browser (a fresh JPEG has no location data, and uploads stay small). Falls back to the file as-is. */
@@ -50,6 +51,10 @@ export function PhotoPicker({ max, name = "photos", edge = 1600, label = "Add ph
     // A PDF goes on its own (the server turns its pages into images); it replaces anything already chosen.
     const pdf = allowPdf ? picked.find(isPdfFile) : undefined;
     if (pdf) {
+      if (pdf.size > MAX_PDF_MB * 1024 * 1024) {
+        setNote(`That PDF is ${(pdf.size / 1024 / 1024).toFixed(1)} MB; the limit is ${MAX_PDF_MB} MB. Upload just the certificate page, or a photo of it.`);
+        return;
+      }
       setNote(picked.length > 1 || files.length ? "A PDF is sent on its own, so it replaced the other files." : "");
       setFiles([pdf]);
       return;

@@ -13,7 +13,8 @@
     "db:reset": "prisma migrate reset --force",
     "postinstall": "prisma generate",
     "test:rules": "tsx --conditions=react-server --env-file=.env scripts/unlock-rules.test.ts",
-    "mfa:reset": "tsx --conditions=react-server --env-file=.env scripts/mfa-reset.ts"
+    "mfa:reset": "tsx --conditions=react-server --env-file=.env scripts/mfa-reset.ts",
+    "admin:create": "tsx --conditions=react-server --env-file=.env scripts/create-admin.ts"
   },
   "dependencies": {
     "@napi-rs/canvas": "^1.2.1",

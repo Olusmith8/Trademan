@@ -106,5 +106,7 @@ export const idTypeLabel = (k?: string | null) => ID_TYPES.find((t) => t.key ===
 export const MAX_DOCUMENT_IMAGES = 2;
 /** Insurance can be one PDF instead; we keep pictures of its first pages (certificate and schedule are usually there). */
 export const MAX_PDF_PAGES = 4;
+/** Vercel refuses any request body over 4.5 MB, so a PDF (sent as-is) must fit under that with the rest of the form. */
+export const MAX_PDF_MB = 4;
 /** Document images are deleted this long after an admin approves or rejects them; the record of the check stays. */
 export const DOCUMENT_RETENTION_DAYS = 30;

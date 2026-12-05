@@ -4,7 +4,9 @@ generator client {
 
 datasource db {
   provider = "postgresql"
-  url      = env("DATABASE_URL")
+  url       = env("DATABASE_URL")
+  /// Migrations need a direct (or session-pooler) connection; on Supabase DATABASE_URL is the transaction pooler.
+  directUrl = env("DIRECT_URL")
 }
 
 enum Role {

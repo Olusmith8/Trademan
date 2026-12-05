@@ -127,7 +127,7 @@ export default async function Home() {
         <div className="mt-8 grid gap-4 md:grid-cols-3">
           {[
             ["🛡️ Living verification", "ID, insurance and qualifications are checked by our team — and the badge disappears the day insurance expires."],
-            ["⚖️ Fair for trades", "Trades pay a flat £2.50 per lead, never a membership, and get refunded if a job goes nowhere. So better trades stay."],
+            ["⚖️ Fair for trades", "Trades pay a flat £2.50 per lead, never a membership. So better trades stay."],
             ["💬 Protected conversations", "Every message is kept, so if anything goes wrong our team can see what was agreed and step in."],
           ].map(([t, d]) => (
             <div key={t} className="card p-6"><h3 className="font-semibold">{t}</h3><p className="muted mt-2">{d}</p></div>

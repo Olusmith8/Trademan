@@ -1,0 +1,52 @@
+{
+  "name": "trademanconnect",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev -p 3000",
+    "build": "prisma generate && next build",
+    "start": "next start -p 3000",
+    "seed": "prisma db seed",
+    "lint": "next lint",
+    "db:migrate": "prisma migrate dev",
+    "db:deploy": "prisma migrate deploy",
+    "db:reset": "prisma migrate reset --force",
+    "postinstall": "prisma generate",
+    "test:rules": "tsx --conditions=react-server --env-file=.env scripts/unlock-rules.test.ts",
+    "mfa:reset": "tsx --conditions=react-server --env-file=.env scripts/mfa-reset.ts"
+  },
+  "dependencies": {
+    "@napi-rs/canvas": "^1.2.1",
+    "@prisma/client": "^6.19.3",
+    "@tesseract.js-data/eng": "^1.0.0",
+    "next": "^15.5.29",
+    "pdfjs-dist": "^6.5.438",
+    "qrcode": "^1.5.4",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "server-only": "^0.0.1",
+    "sharp": "^0.35.6",
+    "stripe": "^23.2.0",
+    "tesseract.js": "^7.0.0"
+  },
+  "devDependencies": {
+    "@tailwindcss/postcss": "^4.3.5",
+    "@types/node": "^26.6.11",
+    "@types/qrcode": "^1.5.6",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "postcss": "^8.5.34",
+    "prisma": "^6.19.3",
+    "tailwindcss": "^4.3.5",
+    "tsx": "^4.23.15",
+    "typescript": "^5.9.3"
+  },
+  "prisma": {
+    "seed": "tsx prisma/seed.ts"
+  },
+  "overrides": {
+    "postcss": "$postcss",
+    "effect": "^3.22.6",
+    "deepmerge-ts": "^8.0.2"
+  }
+}

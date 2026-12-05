@@ -1,0 +1,419 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  homeowner
+  trade
+  admin
+}
+
+enum UserStatus {
+  active
+  suspended
+  /// Account erased at the user's request: personal data anonymised, records kept only where the law requires.
+  deleted
+}
+
+enum CheckStatus {
+  missing
+  pending
+  approved
+  rejected
+}
+
+enum VerificationKind {
+  id
+  insurance
+  qualification
+}
+
+enum JobStatus {
+  open
+  shortlisting
+  hired
+  completed
+  cancelled
+  removed
+}
+
+enum QuoteStatus {
+  submitted
+  hired
+  declined
+  withdrawn
+}
+
+/// pending: Stripe Checkout open (reserves a slot until it expires) · paid: unlocked · refunded · failed: abandoned/expired
+enum UnlockStatus {
+  pending
+  paid
+  refunded
+  failed
+}
+
+enum DisputeStatus {
+  open
+  resolved
+}
+
+model User {
+  id              String     @id @default(cuid())
+  role            Role
+  name            String
+  email           String     @unique
+  passwordHash    String
+  phone           String?
+  /// The phone number can be contacted on WhatsApp (shown to trades as a WhatsApp button for mobiles).
+  whatsappOptIn   Boolean    @default(true)
+  postcode        String
+  status          UserStatus @default(active)
+  createdAt       DateTime   @default(now())
+  deletedAt       DateTime?
+  /// Set when the person clicks the link emailed to them. Unconfirmed accounts can sign in, but their jobs aren't
+  /// shown to trades and, as a trade, they can't unlock leads or appear in search.
+  emailVerifiedAt DateTime?
+  /// Two-factor authentication (TOTP, RFC 6238). The secret is AES-256-GCM encrypted (lib/totp.ts); it is set
+  /// during enrolment and only counts once totpEnabledAt is set. Required for admins.
+  totpSecret      String?
+  totpEnabledAt   DateTime?
+  /// Last accepted 30-second time step, so a code can't be replayed.
+  totpLastStep    Int?
+
+  trade            TradeProfile?
+  jobs             Job[]          @relation("HomeownerJobs")
+  hiredJobs        Job[]          @relation("HiredTrade")
+  homeownerThreads Thread[]       @relation("ThreadHomeowner")
+  messages         Message[]
+  reviewsWritten   Review[]       @relation("ReviewAuthor")
+  disputesRaised   Dispute[]
+  notifications    Notification[]
+  auditEvents      AuditEvent[]
+  sessions         Session[]
+  recoveryCodes    RecoveryCode[]
+  emailTokens      EmailToken[]
+
+  @@index([role, status])
+}
+
+model TradeProfile {
+  userId          String   @id
+  user            User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  businessName    String
+  trades          String[]
+  /// Specialist skills, "<trade>:<skill>" keys from lib/catalog.ts SKILLS; only skills of the trades above.
+  skills          String[] @default([])
+  bio             String   @default("")
+  postcode        String
+  radiusMiles     Int      @default(15)
+  yearsExperience Int      @default(0)
+  dayRate         Int?
+  responseHours   Int      @default(24)
+
+  verifications Verification[]
+  quotes        Quote[]
+  threads       Thread[]
+  reviews       Review[]       @relation("ReviewTrade")
+  unlocks       Unlock[]
+
+  @@index([trades], type: Gin)
+  @@index([skills], type: Gin)
+}
+
+model Verification {
+  id          String           @id @default(cuid())
+  tradeId     String
+  trade       TradeProfile     @relation(fields: [tradeId], references: [userId], onDelete: Cascade)
+  kind        VerificationKind
+  label       String
+  reference   String?
+  expiresAt   DateTime?        @db.Date
+  status      CheckStatus      @default(missing)
+  note        String?
+  submittedAt DateTime?
+  /// Photo ID only: passport, driving_licence, national_id or residence_permit (ID_TYPES in lib/catalog.ts).
+  docType     String?
+  /// When an admin approved or rejected it; document images are deleted DOCUMENT_RETENTION_DAYS later.
+  reviewedAt  DateTime?
+  documents   VerificationDocument[]
+
+  @@index([status])
+  @@index([tradeId])
+}
+
+/// An image of a verification document (photo ID, insurance certificate, qualification). Re-encoded without metadata and
+/// stored AES-256-GCM encrypted (DOCUMENT_ENCRYPTION_KEY); only the trade and admins can open it (lib/verification-docs.ts).
+model VerificationDocument {
+  id             String       @id @default(cuid())
+  verificationId String
+  verification   Verification @relation(fields: [verificationId], references: [id], onDelete: Cascade)
+  position       Int
+  width          Int
+  height         Int
+  data           Bytes
+  createdAt      DateTime     @default(now())
+
+  @@index([verificationId])
+}
+
+model Job {
+  id               String    @id @default(cuid())
+  homeownerId      String
+  homeowner        User      @relation("HomeownerJobs", fields: [homeownerId], references: [id])
+  title            String
+  category         String
+  /// Optional specialist skill within the category ("plumber:leaks").
+  skill            String?
+  /// While set and in the future, only trades with the skill see the job (skill-first matching).
+  skillOnlyUntil   DateTime?
+  /// When the rest of the trade was notified after the skill-first window ended.
+  widenNotifiedAt  DateTime?
+  description      String
+  postcode         String
+  budget           String
+  timing           String
+  propertyType     String
+  status           JobStatus @default(open)
+  hiredTradeId     String?
+  hiredTrade       User?     @relation("HiredTrade", fields: [hiredTradeId], references: [id])
+  removedReason    String?
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+  completedAt      DateTime?
+  /// Set when the hired trade marks the work finished; the homeowner then confirms or disputes.
+  tradeCompletedAt DateTime?
+
+  quotes   Quote[]
+  threads  Thread[]
+  review   Review?
+  disputes Dispute[]
+  unlocks  Unlock[]
+  photos   JobPhoto[]
+
+  @@index([status, category])
+  @@index([homeownerId])
+  @@index([createdAt])
+}
+
+/// Job photos (see lib/job-photos.ts). Both copies are metadata-free JPEGs; `blurred` has contact details and number plates
+/// pixelated and is what trades see until they unlock the job. Kept in Postgres for now; move the bytes to object storage at scale.
+model JobPhoto {
+  id         String   @id @default(cuid())
+  jobId      String
+  job        Job      @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  position   Int
+  width      Int
+  height     Int
+  original   Bytes
+  blurred    Bytes
+  /// What was blurred: phone, email, website, postcode, plate.
+  redactions String[] @default([])
+  createdAt  DateTime @default(now())
+
+  @@index([jobId, position])
+}
+
+model Quote {
+  id            String       @id @default(cuid())
+  jobId         String
+  job           Job          @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  tradeId       String
+  trade         TradeProfile @relation(fields: [tradeId], references: [userId])
+  message       String
+  priceLow      Int
+  priceHigh     Int
+  durationDays  Int
+  earliestStart DateTime     @db.Date
+  status        QuoteStatus  @default(submitted)
+  createdAt     DateTime     @default(now())
+
+  @@index([jobId, status])
+  @@index([tradeId, status])
+}
+
+/// A tradesperson paying the flat fee to unlock a job's contact details. Max 2 consumed per job.
+model Unlock {
+  id           String       @id @default(cuid())
+  jobId        String
+  job          Job          @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  tradeId      String
+  trade        TradeProfile @relation(fields: [tradeId], references: [userId])
+  amountPence  Int
+  currency     String       @default("gbp")
+  status       UnlockStatus @default(pending)
+  provider     String       @default("stripe") /// "stripe" or "demo"
+  checkoutId   String?      @unique
+  paymentRef   String? /// Stripe PaymentIntent id
+  refundRef    String?
+  refundReason String?
+  refundError  String? /// set when the provider refund failed and needs an admin retry
+  createdAt    DateTime     @default(now())
+  paidAt       DateTime?
+  refundedAt   DateTime?
+
+  @@unique([jobId, tradeId])
+  @@index([jobId, status])
+  @@index([tradeId, status])
+}
+
+model Thread {
+  id          String       @id @default(cuid())
+  jobId       String
+  job         Job          @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  homeownerId String
+  homeowner   User         @relation("ThreadHomeowner", fields: [homeownerId], references: [id])
+  tradeId     String
+  trade       TradeProfile @relation(fields: [tradeId], references: [userId])
+  createdAt   DateTime     @default(now())
+  messages    Message[]
+
+  @@unique([jobId, tradeId])
+  @@index([homeownerId])
+  @@index([tradeId])
+}
+
+model Message {
+  id           String   @id @default(cuid())
+  threadId     String
+  thread       Thread   @relation(fields: [threadId], references: [id], onDelete: Cascade)
+  senderId     String
+  sender       User     @relation(fields: [senderId], references: [id])
+  body         String
+  originalBody String?
+  flagged      Boolean  @default(false)
+  flagReason   String?
+  reviewed     Boolean  @default(false)
+  createdAt    DateTime @default(now())
+
+  @@index([threadId, createdAt])
+  @@index([flagged, reviewed])
+}
+
+model Review {
+  id          String       @id @default(cuid())
+  jobId       String       @unique
+  job         Job          @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  tradeId     String
+  trade       TradeProfile @relation("ReviewTrade", fields: [tradeId], references: [userId])
+  homeownerId String
+  homeowner   User         @relation("ReviewAuthor", fields: [homeownerId], references: [id])
+  quality     Int
+  reliability Int
+  value       Int
+  tidiness    Int
+  comment     String
+  reply       String?
+  hidden      Boolean      @default(false)
+  createdAt   DateTime     @default(now())
+
+  @@index([tradeId, hidden])
+}
+
+model Dispute {
+  id         String        @id @default(cuid())
+  jobId      String
+  job        Job           @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  raisedById String
+  raisedBy   User          @relation(fields: [raisedById], references: [id])
+  reason     String
+  status     DisputeStatus @default(open)
+  resolution String?
+  createdAt  DateTime      @default(now())
+  resolvedAt DateTime?
+
+  @@index([status])
+  @@index([jobId])
+}
+
+model Notification {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  text      String
+  href      String
+  read      Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  @@index([userId, read])
+}
+
+model AuditEvent {
+  id        String   @id @default(cuid())
+  actorId   String
+  actor     User     @relation(fields: [actorId], references: [id])
+  action    String
+  target    String
+  detail    String?
+  createdAt DateTime @default(now())
+
+  @@index([target])
+  @@index([createdAt])
+}
+
+/// Server-side session. The cookie holds a random token; only its SHA-256 hash is stored, so a database leak
+/// can't be replayed as a login. Sessions expire, and are revoked on logout, password change, suspension and deletion.
+model Session {
+  id         String   @id @default(cuid())
+  tokenHash  String   @unique
+  userId     String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt  DateTime @default(now())
+  lastSeenAt DateTime @default(now())
+  expiresAt  DateTime
+  /// Coarse device label for the "signed-in devices" list (browser and OS only, no full user agent).
+  device     String?
+  /// Password checked but the second factor not yet: grants nothing except the two-factor page. Lives 10 minutes.
+  mfaPending Boolean  @default(false)
+
+  @@index([userId])
+  @@index([expiresAt])
+}
+
+/// Fixed-window counters for throttling logins, sign-ups and messages. Keys are hashed, so no email or IP is stored in clear.
+model RateLimit {
+  key     String   @id
+  count   Int
+  resetAt DateTime
+
+  @@index([resetAt])
+}
+
+/// Single-use two-factor recovery codes, stored as SHA-256 (they are 50-bit random, so no slow hash is needed).
+model RecoveryCode {
+  id        String    @id @default(cuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  codeHash  String
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([userId])
+}
+
+enum EmailTokenPurpose {
+  verify // confirm the address given at sign-up
+  change // confirm a new address before it replaces the old one
+  reset // forgotten password: set a new one (expires after 1 hour)
+}
+
+/// Single-use links sent by email. Only the SHA-256 of the token is stored; links expire after 24 hours (reset: 1 hour).
+model EmailToken {
+  id        String            @id @default(cuid())
+  tokenHash String            @unique
+  userId    String
+  user      User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  purpose   EmailTokenPurpose
+  /// The address the link was sent to (for a change, the new address).
+  email     String
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime          @default(now())
+
+  @@index([userId])
+  @@index([expiresAt])
+}

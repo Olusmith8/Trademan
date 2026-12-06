@@ -4,7 +4,7 @@ import { STALE_UNLOCK_DAYS } from "@/lib/catalog";
 
 export const metadata = { title: "Privacy notice" };
 
-const UPDATED = "5 December 2026";
+const UPDATED = "6 December 2026";
 
 /**
  * UK GDPR Art. 13 privacy notice for Raize Technologies Ltd. Company facts come from Companies House (17225613) and the
@@ -28,6 +28,7 @@ export default function Privacy() {
         <li><strong>Messages</strong> between homeowners and trades on the platform, and reviews.</li>
         <li><strong>Tradespeople:</strong> business name, trades, service area, and what you submit for verification: the type of photo ID and an image of it, an image or PDF of your insurance certificate or schedule with its policy number and expiry date (we turn a PDF into pictures of its first pages and don&apos;t keep the file itself), and qualification details. We use these only to check who you are and that you&apos;re insured; they&apos;re encrypted, and only our verification team can see them (each time they open one is logged). Homeowners only ever see the &ldquo;Verified&rdquo; and &ldquo;Insured&rdquo; badges.</li>
         <li><strong>Payments:</strong> records of £2.50 lead unlocks and refunds. Card details are entered on Stripe&apos;s pages and never reach us.</li>
+        <li><strong>Usage and performance statistics:</strong> which pages are visited, where visitors came from, and how quickly pages load, along with the browser, device type and country. We collect these with Vercel Web Analytics and Vercel Speed Insights. They use no cookies and don&apos;t identify you; we only see totals.</li>
         <li><strong>Security data:</strong> the devices you&apos;re signed in on (browser and operating system only), sign-in and account-change events, and short-lived counters used to block password guessing.</li>
       </ul>
 
@@ -35,6 +36,7 @@ export default function Privacy() {
       <ul>
         <li><strong>To run the service you signed up for</strong> (contract): matching jobs with trades, sharing your contact details with the trades who unlock your job, quotes, messages, reviews and payments.</li>
         <li><strong>To keep the platform safe</strong> (legitimate interests): verifying trades, moderating messages for off-platform payment scams, preventing fraud and account takeover, and resolving disputes.</li>
+        <li><strong>To understand how the site is used and keep it fast</strong> (legitimate interests): anonymous visit and page-speed statistics.</li>
         <li><strong>To meet legal obligations</strong>: keeping payment records for tax and accounting.</li>
       </ul>
       <p>We don&apos;t sell your data, use it for advertising, or make decisions about you by automated means alone.</p>
@@ -43,7 +45,7 @@ export default function Privacy() {
       <ul>
         <li><strong>Tradespeople who unlock your job</strong> (at most two per job) see your name, phone, email and job postcode. Before that, trades see only the area and job details.</li>
         <li><strong>Homeowners</strong> see a trade&apos;s public profile, and their contact details once the trade has unlocked their job.</li>
-        <li><strong>Service providers</strong> acting on our instructions: Stripe (payments), Postmark (sending account emails, such as confirmation links), Vercel (website hosting) and Supabase (database). Where any of them process data outside the UK, we rely on UK adequacy regulations or the ICO&apos;s International Data Transfer Agreement.</li>
+        <li><strong>Service providers</strong> acting on our instructions: Stripe (payments), Postmark (sending account emails, such as confirmation links), Vercel (website hosting, and our visit and page-speed statistics) and Supabase (database). Where any of them process data outside the UK, we rely on UK adequacy regulations or the ICO&apos;s International Data Transfer Agreement.</li>
         <li>Police or regulators where the law requires it.</li>
       </ul>
 
@@ -61,7 +63,7 @@ export default function Privacy() {
       </ul>
 
       <H>Cookies</H>
-      <p>We use a single cookie, which keeps you signed in. It is strictly necessary for the service, so it doesn&apos;t need consent. We use no analytics, advertising or tracking cookies.</p>
+      <p>We use a single cookie, which keeps you signed in. It is strictly necessary for the service, so it doesn&apos;t need consent. We use no analytics, advertising or tracking cookies. Our visit and page-speed statistics (Vercel Web Analytics and Speed Insights) work without cookies and without storing anything on your device.</p>
 
       <H>Your rights</H>
       <p>You can ask to access, correct, delete or move your data, object to or restrict how we use it. You can do much of this yourself on your profile page: <strong>Download my data</strong> and <strong>Delete my account</strong>. For anything else, email us; we&apos;ll respond within one month.</p>

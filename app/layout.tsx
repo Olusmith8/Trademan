@@ -2,6 +2,7 @@ import Image from "next/image";
 import type { Metadata, Viewport } from "next";
 import { Suspense } from "react";
 import Link from "next/link";
+import { Analytics } from "@vercel/analytics/next";
 import "./globals.css";
 import Header from "@/components/Header";
 import Flash from "@/components/Flash";
@@ -33,6 +34,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             <div className="space-y-1"><p className="font-semibold text-slate-700">Company</p><Link href="/privacy" className="block hover:underline">Privacy notice</Link><p>support@trademanconnect.com</p><p>© {new Date().getFullYear()} Raize Technologies Ltd</p><p className="text-xs">TrademanConnect is operated by Raize Technologies Ltd, registered in England and Wales, company number 17225613. Registered office: Ground Floor, Radley House, Richardshaw Road, Leeds, LS28 6LE.</p><p className="text-xs">Postcode data: contains OS, Royal Mail and National Statistics data © Crown copyright and database right. <Link href="/privacy" className="hover:underline">Details</Link></p></div>
           </div>
         </footer>
+        <Analytics />
       </body>
     </html>
   );
